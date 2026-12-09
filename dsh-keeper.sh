@@ -131,9 +131,22 @@ start_watchdog() {
 start_chisel() {
   log "⚠️  chisel-ssh.sh 未运行，启动 SSH 通道"
   notify "chisel" "【dsh keeper】SSH 通道(chisel-ssh.sh)已被自动拉起" \
-    "检测到 SSH 隧道脚本未运行，已于 $(date '+%F %T') 自动启动。新公网 URL 见 /tmp/chisel-ssh.url。"
+    "检测到 SSH 隧道脚本未运行，已于 $(date '+%F %T') 自动启动。"
   cd "$PROJ_DIR" || exit 1
   nohup bash "$PROJ_DIR/chisel-ssh.sh" >> /tmp/chisel-ssh.log 2>&1 &
+  # 隧道 URL 是随机生成的，等脚本起来后把新 URL 补进邮件（用户看不到沙箱文件）
+  sleep 22
+  local url
+  url=$(grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" /tmp/chisel-ssh.url 2>/dev/null | head -1)
+  if [ -n "$url" ]; then
+    notify "chisel-url" "【dsh keeper】SSH 通道新地址：$url" \
+      "SSH 直连通道已就绪，在你的电脑上执行：
+
+  chisel client --auth \"dshssh:K7mQp2Lv9Xw4Rt6B\" ${url#https://} 2222:localhost:22
+  ssh -p 2222 root@localhost
+
+（chisel 单文件程序：https://github.com/jpillora/chisel/releases）"
+  fi
 }
 
 log "🔧 keeper 启动，每 ${INTERVAL}s 检查一轮（PID $$）"
