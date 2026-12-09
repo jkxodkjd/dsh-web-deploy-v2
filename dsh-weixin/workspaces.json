@@ -1,10 +1,10 @@
 {
   "version": 2,
   "workspaces": {
-    "wx_06f47eef1b1641a519592109": "/data/shared/dsh-web-deploy/.home/.dsh/im"
+    "wx_5a36c857a1d5f5b20651b166": "/home/user/.dsh/im"
   },
   "accessPolicies": {
-    "wx_06f47eef1b1641a519592109": {
+    "wx_5a36c857a1d5f5b20651b166": {
       "direct": {
         "mode": "allowlist",
         "open": {

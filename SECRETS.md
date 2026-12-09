@@ -12,7 +12,8 @@
 | TELEAI_API_KEY（模型 Key） | `deploy.sh` 配置区、`config/credentials.yaml` | dsh 调用模型的 Key |
 | SMTP（`skykk1@126.com`） | `dsh-watchdog.sh`、`dsh-keeper.sh` 内嵌 Python、`notify-link.sh` 读 `.secrets/smtp.env` | watchdog / keeper / notify-link 的通知邮件 |
 | chisel 隧道认证（`dshssh` / `K7mQp2Lv9Xw4Rt6B`） | `chisel-ssh.sh` | SSH 直连通道的隧道凭证（配合随机 trycloudflare URL 使用） |
-| 微信机器人登录态 | `dsh-weixin/accounts/**/state.json` | 机器人会话状态（按所有者决定不加密入库） |
+| 微信机器人登录态 | `dsh-weixin/accounts/**/state.json`、`dsh-weixin/config.json`、`dsh-weixin/workspaces.json` | 机器人会话状态（按所有者决定不加密入库） |
+| 微信机器人 bot token | `config/credentials.yaml`（`DSH_WEIXIN_BOT_TOKEN_*`） | 当前账号 `wx_5a36c857a1d5f5b20651b166` 的 bot token |
 
 ## 修改凭证
 

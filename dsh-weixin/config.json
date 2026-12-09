@@ -2,13 +2,13 @@
   "version": 1,
   "accounts": [
     {
-      "botId": "wx_06f47eef1b1641a519592109",
-      "accountId": "ada0c8b1190f@im.bot",
-      "tokenRef": "DSH_WEIXIN_BOT_TOKEN_06F47EEF1B1641A519592109",
+      "botId": "wx_5a36c857a1d5f5b20651b166",
+      "accountId": "8e0c58a52eac@im.bot",
+      "tokenRef": "DSH_WEIXIN_BOT_TOKEN_5A36C857A1D5F5B20651B166",
       "ownerUserId": "o9cq801zKuEIXgSTFqr7axvikbTM@im.wechat",
       "baseUrl": "https://ilinkai.weixin.qq.com/",
-      "createdAt": "2026-12-09T11:30:54.987Z",
-      "connectedAt": "2026-12-09T11:30:54.987Z"
+      "createdAt": "2026-12-09T18:39:22.559Z",
+      "connectedAt": "2026-12-09T18:39:22.559Z"
     }
   ]
 }
