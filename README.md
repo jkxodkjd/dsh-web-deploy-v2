@@ -108,6 +108,10 @@ bash deploy.sh
 | dsh web | 端口 8080 无监听，或 2 次 HTTP 探测都失败（去抖防误判） | **立刻拉起** dsh web |
 | backup-chat.sh / backup-weixin.sh / clean-mem.sh / dsh-watchdog.sh | 进程不在 | 全部自动拉起 |
 
+- **变动邮件通知**：任何一项被检测到异常并自动拉起（以及 keeper 自身启动），立即发邮件到
+  `1144738218@qq.com,2231577447@qq.com`（SMTP 配置在脚本顶部，同 watchdog 的 126 邮箱）。
+  同类事件 5 分钟冷却去重，防抖动刷屏。
+
 - **systemd 托管**（`dsh-keeper.service`，`Restart=always` + `enabled`）：机器重启后自动运行，
   这就是「重启也运行」的实现方式；watchdog 里也加了 keeper 看护兜底。
 - 隧道（ngrok/cloudflared）由 watchdog 负责，通知邮件由 dsh-notify.timer 负责，keeper 不重复。

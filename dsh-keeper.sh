@@ -24,10 +24,49 @@ DOMAIN="stowing-work-perpetual.ngrok-free.dev"
 PORT="8080"
 INTERVAL="${KEEPER_INTERVAL:-30}"
 
+# ===================== 邮件通知配置 =====================
+EMAIL_TO="1144738218@qq.com,2231577447@qq.com"
+SMTP_SERVER="smtp.126.com"
+SMTP_PORT="465"
+SMTP_USER="skykk1@126.com"
+SMTP_PASS="TC78sSMwC7mb4fPh"
+MAIL_COOLDOWN="300"   # 同类事件最短通知间隔（秒），防抖动刷屏
+# ========================================================
+
 LOG="/tmp/dsh-keeper.log"
 DSH_LOG="/tmp/dsh-web.log"
 
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
+
+declare -A NOTIFY_LAST   # 事件冷却记录（declare 必须在使用前）
+
+# 变动通知邮件：key=事件类型（冷却去重），subject/body=内容
+notify() {
+  local key="$1" subject="$2" body="$3"
+  local now last
+  now=$(date +%s)
+  last="${NOTIFY_LAST[$key]:-0}"
+  if [ $((now - last)) -lt "$MAIL_COOLDOWN" ]; then
+    return 0
+  fi
+  NOTIFY_LAST[$key]=$now
+  python3 - "$SMTP_SERVER" "$SMTP_PORT" "$SMTP_USER" "$SMTP_PASS" "$EMAIL_TO" "$subject" "$body" <<'PYEOF'
+import sys, smtplib
+from email.mime.text import MIMEText
+from email.header import Header
+from email.utils import formataddr
+server, port, user, pwd, to, subject, body = sys.argv[1:8]
+msg = MIMEText(body, "plain", "utf-8")
+msg["Subject"] = Header(subject, "utf-8")
+msg["From"] = formataddr(("dsh keeper", user))
+msg["To"] = to
+s = smtplib.SMTP_SSL(server, int(port), timeout=20)
+s.login(user, pwd)
+s.sendmail(user, [x.strip() for x in to.split(",")], msg.as_string())
+s.quit()
+PYEOF
+  log "📧 已发通知邮件：$subject"
+}
 
 port_pid() {
   ss -tlnp 2>/dev/null | grep ":$PORT " | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2
@@ -48,6 +87,8 @@ dsh_down() {
 
 start_dsh() {
   log "❌ dsh web 未运行或无响应，立即拉起"
+  notify "dsh" "【dsh keeper】dsh web 已被自动拉起" \
+    "检测到 dsh web 未运行或无响应（端口 $PORT），已于 $(date '+%F %T') 自动重启。"
   cd "$PROJ_DIR" || exit 1
   : > "$DSH_LOG"
   nohup dsh web --host 127.0.0.1 --port "$PORT" --no-open \
@@ -57,29 +98,39 @@ start_dsh() {
 
 start_backup() {
   log "⚠️  backup-chat.sh 未运行，启动聊天备份"
+  notify "chat" "【dsh keeper】backup-chat.sh 已被自动拉起" \
+    "检测到聊天备份脚本未运行，已于 $(date '+%F %T') 自动启动。"
   cd "$PROJ_DIR" || exit 1
   nohup bash "$PROJ_DIR/backup-chat.sh" >> /tmp/backup-chat.log 2>&1 &
 }
 
 start_weixin() {
   log "⚠️  backup-weixin.sh 未运行，启动微信备份"
+  notify "weixin" "【dsh keeper】backup-weixin.sh 已被自动拉起" \
+    "检测到微信备份脚本未运行，已于 $(date '+%F %T') 自动启动。"
   cd "$PROJ_DIR" || exit 1
   nohup bash "$PROJ_DIR/backup-weixin.sh" >> /tmp/backup-weixin.log 2>&1 &
 }
 
 start_clean() {
   log "⚠️  clean-mem.sh 未运行，启动磁盘守护"
+  notify "clean" "【dsh keeper】clean-mem.sh 已被自动拉起" \
+    "检测到磁盘守护脚本未运行，已于 $(date '+%F %T') 自动启动。"
   cd "$PROJ_DIR" || exit 1
   nohup bash "$PROJ_DIR/clean-mem.sh" >> /tmp/clean-mem.log 2>&1 &
 }
 
 start_watchdog() {
   log "⚠️  dsh-watchdog.sh 未运行，启动存活守护"
+  notify "watchdog" "【dsh keeper】dsh-watchdog.sh 已被自动拉起" \
+    "检测到存活守护脚本未运行，已于 $(date '+%F %T') 自动启动。"
   cd "$PROJ_DIR" || exit 1
   nohup bash "$PROJ_DIR/dsh-watchdog.sh" >> /tmp/dsh-watchdog.log 2>&1 &
 }
 
 log "🔧 keeper 启动，每 ${INTERVAL}s 检查一轮（PID $$）"
+notify "keeper" "【dsh keeper】全守护已启动" \
+  "keeper 已启动（PID $$），每 ${INTERVAL}s 检查 dsh web 与全部常驻脚本，异常自动拉起并邮件通知。"
 
 while true; do
   # 1) dsh web：端口无监听 或 HTTP 无响应 → 立刻拉起

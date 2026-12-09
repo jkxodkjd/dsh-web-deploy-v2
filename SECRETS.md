@@ -10,7 +10,7 @@
 | FTP 账号密码（`if0_42828787`） | `backup-chat.sh`、`backup-weixin.sh`、`restore-chat.sh`、`restore-weixin.sh` 配置区 | 聊天备份 + 微信备份的上传/下载通道 |
 | ngrok authtoken | `deploy.sh`、`dsh-watchdog.sh` 配置区 | 固定域名隧道 `stowing-work-perpetual.ngrok-free.dev` |
 | TELEAI_API_KEY（模型 Key） | `deploy.sh` 配置区、`config/credentials.yaml` | dsh 调用模型的 Key |
-| SMTP（`skykk1@126.com`） | `dsh-watchdog.sh` 内嵌 Python、`notify-link.sh` 读 `.secrets/smtp.env` | watchdog / notify-link 的通知邮件 |
+| SMTP（`skykk1@126.com`） | `dsh-watchdog.sh`、`dsh-keeper.sh` 内嵌 Python、`notify-link.sh` 读 `.secrets/smtp.env` | watchdog / keeper / notify-link 的通知邮件 |
 | 微信机器人登录态 | `dsh-weixin/accounts/**/state.json` | 机器人会话状态（按所有者决定不加密入库） |
 
 ## 修改凭证
