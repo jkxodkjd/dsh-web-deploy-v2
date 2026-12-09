@@ -51,11 +51,18 @@ for pkg in \
 done
 
 # ---- 5. OpenClaw/MCP 生态工具（未使用时可删）----
+# 包本体
 if [ -d /usr/local/lib/node_modules/mcporter ]; then
   rm -rf /usr/local/lib/node_modules/mcporter && log "✅ 已删 mcporter"
 fi
 if [ -d /usr/local/lib/node_modules/clawhub ]; then
   rm -rf /usr/local/lib/node_modules/clawhub && log "✅ 已删 clawhub"
 fi
+# 残留的 bin 符号链接
+for f in /usr/local/bin/mcporter /usr/local/bin/clawhub /usr/local/bin/clawdhub; do
+  if [ -L "$f" ] || [ -e "$f" ]; then
+    rm -f "$f" && log "✅ 已删残留命令 $f"
+  fi
+done
 
 log "清理完成。当前磁盘：$(df -h / | tail -1 | awk '{print $4" 可用 ("$5" 已用)"}')"
