@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly dsh link heartbeat email
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+AccuracySec=1min
+Unit=dsh-notify.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=dsh link heartbeat email (notify-link.sh)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/data/shared/dsh-web-deploy
+ExecStart=/bin/bash /data/shared/dsh-web-deploy/notify-link.sh
+StandardOutput=journal
+StandardError=journal

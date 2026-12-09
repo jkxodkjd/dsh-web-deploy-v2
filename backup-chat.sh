@@ -15,8 +15,8 @@ set -u
 # ===================== 配置区 =====================
 FTP_HOST="ftpupload.net"
 FTP_PORT="21"
-FTP_USER="${FTP_USER:-YOUR_FTP_USER}"
-FTP_PASS="${FTP_PASS:-YOUR_FTP_PASSWORD}"
+FTP_USER="if0_42828787"
+FTP_PASS="a2231577447"
 FTP_DIR="/文件传输/dsh-chat-backup"   # 远程备份目录
 INTERVAL="60"                # 备份间隔（秒）；0 = 只跑一次
 KEEP_LOCAL="3"               # 本地 /tmp 保留最近 N 份
@@ -35,7 +35,9 @@ log() { echo "[$(date +%H:%M:%S)] $*"; }
 remote_prune() {
   local keep="${KEEP_REMOTE:-3}"
   command -v python3 >/dev/null 2>&1 || return 0
-  python3 - "$AUTH" "$BASE" "$keep" << 'PYEOF'
+  # 必须加总超时：实测 ftp.nlst() 在 FTP 链路卡住时能阻塞十几分钟，
+  # 把整条 60s 备份循环一起拖死（12:41-12:55 就没有出包）。
+  timeout 90 python3 - "$AUTH" "$BASE" "$keep" << 'PYEOF'
 import ftplib, sys, re
 from urllib.parse import urlparse
 auth, base, keep = sys.argv[1], sys.argv[2], int(sys.argv[3])
@@ -44,6 +46,7 @@ p = urlparse(base)
 try:
     ftp = ftplib.FTP()
     ftp.connect(p.hostname, p.port or 21, timeout=25)
+    ftp.sock.settimeout(25)
     ftp.login(user, pwd)
     path = p.path.lstrip("/")
     if path:

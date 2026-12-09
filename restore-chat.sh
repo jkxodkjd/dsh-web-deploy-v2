@@ -10,8 +10,8 @@ set -u
 # ===================== 配置区（与 backup-chat.sh 一致） =====================
 FTP_HOST="ftpupload.net"
 FTP_PORT="21"
-FTP_USER="${FTP_USER:-YOUR_FTP_USER}"
-FTP_PASS="${FTP_PASS:-YOUR_FTP_PASSWORD}"
+FTP_USER="if0_42828787"
+FTP_PASS="a2231577447"
 FTP_DIR="/文件传输/dsh-chat-backup"
 RETRY="8"
 # ===========================================================================

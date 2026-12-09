@@ -1,0 +1,20 @@
+[Unit]
+Description=dsh keeper: supervise dsh web + all resident scripts
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Environment=HOME=/data/shared/dsh-web-deploy/.home
+Environment=DSH_HOME=/data/shared/dsh-web-deploy/.home/.dsh
+WorkingDirectory=/data/shared/dsh-web-deploy
+ExecStart=/bin/bash /data/shared/dsh-web-deploy/dsh-keeper.sh
+Restart=always
+RestartSec=10
+# KillMode=process：只杀 keeper 本身，不连带杀它拉起的 dsh / 备份脚本
+KillMode=process
+TimeoutStopSec=25
+
+[Install]
+WantedBy=multi-user.target

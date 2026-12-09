@@ -4,8 +4,8 @@ DeepSeek Harness（dsh）浏览器 UI 的一键部署、自动备份恢复、双
 本仓库是**当前线上环境正在运行的脚本版本**（2026-12-09 快照），专为「小磁盘沙箱 / 重装丢失」场景设计：
 重装后跑两个恢复脚本即可完全还原聊天记录、配置、微信插件与登录态，无需重新扫码、无需重装插件。
 
-> ⚠️ 本仓库为**公开仓库**。为避免凭证泄露，所有脚本中的密码 / token / API Key 均已替换为
-> 环境变量占位符，真实值请按 [`SECRETS.md`](SECRETS.md) 的说明填入后再运行。
+> ⚠️ 本仓库为**公开仓库**，内含真实凭证（FTP 密码、ngrok token、模型 API Key、SMTP 密码），
+> 请勿把本仓库链接分享出去 —— 拿到仓库即拿到全部凭证。
 > 唯一例外：`dsh-weixin/state.json`（微信机器人登录态）按仓库所有者决定**原样入库**，
 > 它仅是机器人账号的会话状态，不含个人微信凭证。
 
@@ -20,7 +20,8 @@ DeepSeek Harness（dsh）浏览器 UI 的一键部署、自动备份恢复、双
 | `restore-chat.sh` | 聊天记录 + 配置 一键恢复（从 FTP 下载最新备份解压覆盖） |
 | `backup-weixin.sh` | 微信插件 + 登录态 备份（常驻，每 30 分钟一次，11MB） |
 | `restore-weixin.sh` | 微信插件 + 登录态 一键恢复（重启 dsh 后微信直接在线，免扫码） |
-| `dsh-watchdog.sh` | 存活守护：每 60s 检查 dsh / cloudflared / ngrok / 两个备份任务，挂了自动拉起，token 变化自动发邮件 |
+| `dsh-watchdog.sh` | 存活守护：每 60s 检查 cloudflared / dsh / ngrok + 三个备份任务，挂了自动拉起，token 变化自动发邮件 |
+| `dsh-keeper.sh` | **全守护（最新）**：每 30s 检查 dsh web（端口+HTTP，挂了立刻拉起）+ 所有常驻脚本（watchdog/备份/磁盘守护）没运行的全部拉起；由 systemd 托管，重启也运行 |
 | `clean-mem.sh` | 磁盘使用率守护，超 80% 自动清理可再生缓存，白名单保护关键内容 |
 | `notify-link.sh` | 链接心跳通知：每小时实测可用链接并发邮件，防止拿旧链接反复试 |
 | `la_shi.sh` | 趣味演示脚本（定时生成/删除文件） |
@@ -98,17 +99,42 @@ bash deploy.sh
 > 历史教训：dsh web 重启会连带杀掉所有 nohup 子进程（微信备份曾因此停摆数小时），
 > 所以 watchdog 必须看护**所有**备份任务，而不只看护聊天备份。
 
-### 7. `clean-mem.sh` — 磁盘守护（常驻）
+### 7. `dsh-keeper.sh` — 全守护（最新，由 systemd 托管）
+
+每 30s 检查一轮，与 watchdog 分工互补：
+
+| 检查项 | 判定 | 自动动作 |
+| --- | --- | --- |
+| dsh web | 端口 8080 无监听，或 2 次 HTTP 探测都失败（去抖防误判） | **立刻拉起** dsh web |
+| backup-chat.sh / backup-weixin.sh / clean-mem.sh / dsh-watchdog.sh | 进程不在 | 全部自动拉起 |
+
+- **systemd 托管**（`dsh-keeper.service`，`Restart=always` + `enabled`）：机器重启后自动运行，
+  这就是「重启也运行」的实现方式；watchdog 里也加了 keeper 看护兜底。
+- 隧道（ngrok/cloudflared）由 watchdog 负责，通知邮件由 dsh-notify.timer 负责，keeper 不重复。
+- la_shi.sh 是整蛊演示脚本，故意不自动启动。
+- 实测：杀掉 clean-mem 和 backup-chat，30 秒内 keeper 全部自动拉回。
+
+### 8. `clean-mem.sh` — 磁盘守护（常驻）
 
 根分区很小（约 1.1G），满了会触发环境重置。使用率超阈值（默认 80%）时只清理可再生缓存（系统缓存、bun/pnpm 缓存等），白名单里的关键路径（`~/.dsh`、项目、工具本体）绝不触碰。
 
-### 8. `notify-link.sh` — 链接心跳
+### 9. `notify-link.sh` — 链接心跳
 
 由 systemd timer 每小时触发：实测当前 dsh / ngrok / cloudflared 链接可用性，把实测可用链接发邮件。兜底 watchdog 的「变化才通知」——长时间不重启时用户容易拿旧链接反复试。
 
-### 9. `la_shi.sh` — 趣味演示
+### 10. `la_shi.sh` — 趣味演示
 
 定时生成/删除文件的整蛊脚本，与生产无关，留档好玩。
+
+---
+
+## 常驻服务一览（systemd 托管，重启自动拉起）
+
+| 服务 | 单元 | 内容 |
+| --- | --- | --- |
+| dsh-web | `dsh-web.service` | dsh-watchdog.sh（隧道 + dsh + 双备份看护 + keeper 看护） |
+| dsh-keeper | `dsh-keeper.service` | dsh-keeper.sh（dsh web + 全部常驻脚本看护） |
+| dsh-notify | `dsh-notify.timer`（每小时） | notify-link.sh 链接心跳邮件 |
 
 ---
 
@@ -131,14 +157,14 @@ dsh-weixin/
 
 ## 凭证清单（重要）
 
-见 [`SECRETS.md`](SECRETS.md)。要点：
+见 [`SECRETS.md`](SECRETS.md)。要点：本仓库按所有者决定**不脱敏**，真实凭证直接写在脚本配置区：
 
-| 占位符 | 真实凭证 | 泄露后果 |
+| 凭证 | 在哪 | 泄露后果 |
 | --- | --- | --- |
-| `YOUR_FTP_USER` / `YOUR_FTP_PASSWORD` | FTP 账号（备份通道） | 备份被删/篡改 |
-| `YOUR_NGROK_TOKEN` | ngrok 固定域名隧道 | 隧道被劫持 |
-| `YOUR_MODEL_API_KEY` | 模型网关 Key | 账单被盗刷 |
-| `SMTP_USER` / `SMTP_PASS` | 通知邮箱 SMTP | 邮箱被冒发邮件 |
+| FTP 账号（备份通道） | backup-*/restore-* 配置区 | 备份被删/篡改 |
+| ngrok authtoken | deploy.sh / dsh-watchdog.sh | 隧道被劫持 |
+| TELEAI_API_KEY（模型 Key） | deploy.sh / credentials.yaml | 账单被盗刷 |
+| SMTP 邮箱密码 | dsh-watchdog.sh / .secrets/smtp.env | 邮箱被冒发邮件 |
 
 ---
 
@@ -155,6 +181,7 @@ dsh-weixin/
 
 ## 设计原则
 
-- **数据三分**：聊天记录/配置/登录态走 FTP（快、可自动清理旧份）；脚本本体走 git 仓库（版本化）；凭证不进仓库（环境变量注入）。
-- **一切可重建**：node_modules、微信插件本体都能重装；真正不可再生的只有聊天记录和登录态，所以它们双通道备份。
+- **数据双通道**：聊天记录/配置/登录态走 FTP（快、可自动清理旧份）+ 本 git 仓库（版本化）；
+  登录态三处同时存在（FTP 聊天备份、FTP 微信备份、仓库）。
+- **一切可重建**：node_modules、微信插件本体都能重装；真正不可再生的只有聊天记录和登录态。
 - **去抖 + 白名单**：所有自动修复都先确认再动手；所有清理都有白名单保护。

@@ -22,8 +22,8 @@ set -u
 # ===================== 配置区 =====================
 FTP_HOST="ftpupload.net"
 FTP_PORT="21"
-FTP_USER="${FTP_USER:-YOUR_FTP_USER}"
-FTP_PASS="${FTP_PASS:-YOUR_FTP_PASSWORD}"
+FTP_USER="if0_42828787"
+FTP_PASS="a2231577447"
 FTP_DIR="/文件传输/dsh-weixin-backup"   # 微信备份专用目录
 INTERVAL="1800"              # 备份间隔（秒），默认 30 分钟
 KEEP_REMOTE="2"              # FTP 保留最近 N 份
@@ -47,8 +47,7 @@ keep = int(sys.argv[1])
 try:
     ftp = ftplib.FTP()
     ftp.connect('ftpupload.net', 21, timeout=30)
-    import os as _os
-    ftp.login(_os.environ.get('FTP_USER',''), _os.environ.get('FTP_PASS',''))
+    ftp.login('if0_42828787', 'a2231577447')
     ftp.cwd('/文件传输/dsh-weixin-backup/')
     files = sorted(f for f in ftp.nlst()
                    if f.startswith('dsh-weixin-') and f.endswith('.tar.gz'))

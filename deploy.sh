@@ -18,9 +18,9 @@ export HOME="${DSH_WEB_HOME:-$PROJ_DIR/.home}"
 export PATH="$PROJ_DIR/.runtime/node24/bin:$PROJ_DIR/.runtime/npm-global/bin:$PROJ_DIR/.runtime/bin:/opt/node24/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
 # ---- 固定参数（改动只需改这里）----
-NGROK_AUTHTOKEN="${NGROK_AUTHTOKEN:-YOUR_NGROK_TOKEN}"
+NGROK_AUTHTOKEN="3N9PqPTbGy0torp7LTIO5N246DF_32krjv4Zv2DdQAyCvjSP1"
 NGROK_DOMAIN="stowing-work-perpetual.ngrok-free.dev"
-TELEAI_API_KEY="${TELEAI_API_KEY:-YOUR_MODEL_API_KEY}"
+TELEAI_API_KEY="sk-ls28H91SHiufoWU9t9GejiKRxxzNv79SzOSACoP19zJZbD1RuH4R"
 TELEAI_BASE="https://api-maas.teleai.com.cn/v1"
 MODEL_ID="xing4.1-preview"
 DOCS_DIR="$HOME/Documents"

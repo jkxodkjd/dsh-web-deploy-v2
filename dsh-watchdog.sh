@@ -10,7 +10,7 @@ export DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 export PATH="$PROJ_DIR/.runtime/node24/bin:$PROJ_DIR/.runtime/npm-global/bin:$PROJ_DIR/.runtime/bin:/usr/local/node/bin:/usr/local/bin:/usr/bin:/bin"
 
 DOMAIN="stowing-work-perpetual.ngrok-free.dev"
-NGROK_AUTHTOKEN="${NGROK_AUTHTOKEN:-YOUR_NGROK_TOKEN}"
+NGROK_AUTHTOKEN="3N9PqPTbGy0torp7LTIO5N246DF_32krjv4Zv2DdQAyCvjSP1"
 CHECK_INTERVAL="${CHECK_INTERVAL:-60}"
 
 LOG="/tmp/dsh-watchdog.log"
@@ -25,6 +25,7 @@ LAST_TOKEN=""
 CF_DOMAIN=""
 NG_BAD=0
 CF_BAD=0
+CF_RETRY_AFTER=0
 
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
 
@@ -42,8 +43,7 @@ try:
     msg["To"] = "1144738218@qq.com, 2231577447@qq.com"
     ctx = ssl.create_default_context()
     s = smtplib.SMTP_SSL("smtp.126.com", 465, timeout=30, context=ctx)
-    import os as _os
-    s.login(_os.environ.get("SMTP_USER",""), _os.environ.get("SMTP_PASS",""))
+    s.login("skykk1@126.com", "TC78sSMwC7mb4fPh")
     s.sendmail("skykk1@126.com", ["1144738218@qq.com","2231577447@qq.com"], msg.as_string())
     s.quit()
     print("MAIL_OK")
@@ -79,10 +79,27 @@ dsh_down() {
 public_ok() {
   local code
   code=$(curl -s -o /dev/null --max-time 20 -H 'ngrok-skip-browser-warning: 1' -L -w '%{http_code}' "$1" 2>/dev/null)
+  # 隧道失联时 Cloudflare 返回 530、ngrok 返回 502/504；无响应为空/000
   case "$code" in
-    ""|"000"|502|503|504) return 1 ;;
+    ""|"000"|5[0-9][0-9]) return 1 ;;
     *) return 0 ;;
   esac
+}
+
+# Cloudflare 快速隧道：进程退出/限流时不要每分钟硬试。实测连续重建会触发
+# "quick tunnel provisioning failed with status 429"，此时等 15 分钟再试。
+cf_try() {
+  local now; now="$(date +%s)"
+  if [ "$now" -lt "$CF_RETRY_AFTER" ]; then
+    return 0
+  fi
+  start_cloudflared
+  if [ -z "$CF_DOMAIN" ]; then
+    CF_RETRY_AFTER=$(( now + 900 ))
+    log "Cloudflare 隧道没建起来（多为 quick tunnel 429 限流），15 分钟内不再重试；ngrok 入口不受影响"
+  else
+    CF_RETRY_AFTER=0
+  fi
 }
 
 start_cloudflared() {
@@ -146,14 +163,14 @@ LAST_TOKEN="${CUR_TOKEN:-}"
 log "守护启动，每 ${CHECK_INTERVAL}s 检查一次（PID $$）"
 
 while true; do
-  # 1. cloudflared
+  # 1. cloudflared（带 15 分钟退避，避免撞 quick tunnel 的 429 限流）
   if ! pgrep -x cloudflared >/dev/null; then
-    start_cloudflared
+    cf_try
   else
     CF_DOMAIN="$(cf_domain)"
     if [ -z "$CF_DOMAIN" ]; then
       log "cloudflared 在跑但日志中没有可用 URL，重启"
-      start_cloudflared
+      cf_try
     fi
   fi
 
@@ -202,7 +219,7 @@ while true; do
       CF_BAD=$((CF_BAD + 1))
       log "Cloudflare 公网入口探测失败（连续 $CF_BAD 次）"
       if [ "$CF_BAD" -ge 3 ]; then
-        start_cloudflared; CF_BAD=0
+        cf_try; CF_BAD=0
       fi
     fi
   fi
@@ -215,6 +232,13 @@ while true; do
   # 4b. backup-weixin
   if ! pgrep -f "backup-weixin.sh" >/dev/null; then
     start_weixin_backup
+  fi
+
+  # 4c. dsh-keeper（全守护；systemd 已保证其存活，这里兜底）
+  if ! pgrep -f "dsh-keeper.sh" >/dev/null; then
+    log "dsh-keeper.sh 未运行，启动全守护"
+    cd "$PROJ_DIR" || exit 1
+    nohup bash "$PROJ_DIR/dsh-keeper.sh" >> /tmp/dsh-keeper.log 2>&1 &
   fi
 
   # 5. token 变化邮件通知
