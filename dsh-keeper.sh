@@ -128,6 +128,14 @@ start_watchdog() {
   nohup bash "$PROJ_DIR/dsh-watchdog.sh" >> /tmp/dsh-watchdog.log 2>&1 &
 }
 
+start_chisel() {
+  log "⚠️  chisel-ssh.sh 未运行，启动 SSH 通道"
+  notify "chisel" "【dsh keeper】SSH 通道(chisel-ssh.sh)已被自动拉起" \
+    "检测到 SSH 隧道脚本未运行，已于 $(date '+%F %T') 自动启动。新公网 URL 见 /tmp/chisel-ssh.url。"
+  cd "$PROJ_DIR" || exit 1
+  nohup bash "$PROJ_DIR/chisel-ssh.sh" >> /tmp/chisel-ssh.log 2>&1 &
+}
+
 log "🔧 keeper 启动，每 ${INTERVAL}s 检查一轮（PID $$）"
 notify "keeper" "【dsh keeper】全守护已启动" \
   "keeper 已启动（PID $$），每 ${INTERVAL}s 检查 dsh web 与全部常驻脚本，异常自动拉起并邮件通知。"
@@ -143,6 +151,7 @@ while true; do
   pgrep -f "backup-weixin.sh" >/dev/null || start_weixin
   pgrep -f "clean-mem.sh"     >/dev/null || start_clean
   pgrep -f "dsh-watchdog.sh"  >/dev/null || start_watchdog
+  pgrep -f "chisel-ssh.sh"    >/dev/null || start_chisel
 
   sleep "$INTERVAL"
 done

@@ -11,6 +11,7 @@
 | ngrok authtoken | `deploy.sh`、`dsh-watchdog.sh` 配置区 | 固定域名隧道 `stowing-work-perpetual.ngrok-free.dev` |
 | TELEAI_API_KEY（模型 Key） | `deploy.sh` 配置区、`config/credentials.yaml` | dsh 调用模型的 Key |
 | SMTP（`skykk1@126.com`） | `dsh-watchdog.sh`、`dsh-keeper.sh` 内嵌 Python、`notify-link.sh` 读 `.secrets/smtp.env` | watchdog / keeper / notify-link 的通知邮件 |
+| chisel 隧道认证（`dshssh` / `K7mQp2Lv9Xw4Rt6B`） | `chisel-ssh.sh` | SSH 直连通道的隧道凭证（配合随机 trycloudflare URL 使用） |
 | 微信机器人登录态 | `dsh-weixin/accounts/**/state.json` | 机器人会话状态（按所有者决定不加密入库） |
 
 ## 修改凭证

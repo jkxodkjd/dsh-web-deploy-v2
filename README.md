@@ -142,6 +142,32 @@ bash deploy.sh
 
 ---
 
+## SSH 直连通道（chisel-ssh.sh）
+
+在 dsh web UI 之外，从你自己的电脑直接 SSH 进沙箱（root，密码登录）：
+
+```
+chisel-ssh.sh  ──►  chisel server(127.0.0.1:8081, 带认证)
+                      ▲
+                      │ cloudflared 快速隧道（免费、无需账号）
+                      ▼
+                 https://<随机>.trycloudflare.com
+                      ▲
+        你电脑: chisel client --auth "dshssh:***" <URL> 2222:localhost:22
+                      ▼
+                 ssh -p 2222 root@localhost   # 密码 = 沙箱 root 密码
+```
+
+- **为什么不用 ngrok 第二条隧道**：免费 ngrok 账号只允许一个端点（主 dsh web 隧道占着，
+  ERR_NGROK_334），所以 SSH 通道走 cloudflared 快速隧道。
+- **URL 每次重启随机生成**：当前 URL 在沙箱内 `/tmp/chisel-ssh.url`（也打进日志
+  `/tmp/chisel-ssh.log`）；keeper 拉起通道时会发邮件通知（邮件里让你看这个文件）。
+- **限流注意**：trycloudflare 快速隧道有较严的创建频率限制（429），keeper 会自动重试，
+  通常等几分钟即恢复。
+- 本通道由 keeper 看护，掉线自动重建；chisel 隧道带 `--auth` 认证，URL 泄露也无法白嫖。
+
+---
+
 ## 微信插件与登录态（本仓库新增入库内容）
 
 ```
