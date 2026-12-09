@@ -1,0 +1,6 @@
+# 敏感文件绝不入库
+.secrets/
+*.log
+*.bak
+.env
+credentials.yaml

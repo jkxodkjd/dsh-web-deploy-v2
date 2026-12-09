@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "workspaces": {
+    "wx_06f47eef1b1641a519592109": "/data/shared/dsh-web-deploy/.home/.dsh/im"
+  },
+  "accessPolicies": {
+    "wx_06f47eef1b1641a519592109": {
+      "direct": {
+        "mode": "allowlist",
+        "open": {
+          "defaultCanExecuteCommands": false,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      },
+      "group": {
+        "mode": "allowlist",
+        "open": {
+          "defaultCanExecuteCommands": false,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      }
+    }
+  }
+}
